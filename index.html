@@ -18,7 +18,8 @@ body{font:500 16px/1.3 "Baloo 2",system-ui,sans-serif;color:var(--ink);display:g
 .ov{touch-action:pan-y}
 .ko{display:none}.touch .ko{display:inline}.touch .kh,.touch .wb kbd,.touch .opt kbd{display:none}
 #rot{position:fixed;inset:0;z-index:50;background:#13183a;color:#fff;display:none;place-items:center;text-align:center;padding:24px;font-size:22px;font-weight:700}
-#rot.on{display:grid}#rot .ph{font-size:64px;line-height:1;display:inline-block;animation:rotp 1.6s ease-in-out infinite}
+#rot.on{display:grid}
+body.rot #game{position:fixed;left:50%;top:50%;width:min(100vh,177.78vw);height:min(100vw,56.25vh);width:min(100dvh,177.78vw);height:min(100vw,56.25dvh);transform:translate(-50%,-50%) rotate(90deg)}#rot .ph{font-size:64px;line-height:1;display:inline-block;animation:rotp 1.6s ease-in-out infinite}
 @keyframes rotp{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 #rot button{margin-top:18px;font:inherit;font-size:20px;font-weight:800;background:#ffcf33;color:#1d2140;border:3px solid #fff;border-radius:14px;padding:8px 20px}
 button{font:inherit;cursor:pointer;border:0;color:var(--ink)}
@@ -275,7 +276,7 @@ button{font:inherit;cursor:pointer;border:0;color:var(--ink)}
     <div class="panel" style="text-align:center">
       <h2>Tạm dừng</h2>
       <p>Nghỉ một chút nhé. Bấm Chơi tiếp khi sẵn sàng.</p>
-      <div class="row" style="justify-content:center"><button class="big" id="pGo">Chơi tiếp (P)</button><button class="big grn" id="pSave">Lưu game</button><button class="big alt" id="pQuit">Lưu và thoát</button></div>
+      <div class="row" style="justify-content:center"><button class="big" id="pGo">Chơi tiếp (P)</button><button class="big grn" id="pSave">Lưu game</button><button class="big alt" id="pQuit">Lưu và thoát</button><button class="big alt hide" id="pRot"></button></div>
     </div>
   </div>
   <div id="toast"></div>
@@ -1614,7 +1615,7 @@ function showOnly(id){for(const o of ['menu','quiz','shop','sum','pause','wheel'
 let resetArm=false;
 function renderMenu(){
  const has=S.level>1||S.mid||S.coins>0;resetArm=false;
- $('mBtns').innerHTML=(has?'<button class="big grn" id="mPlay">Chơi tiếp màn '+S.level+'</button><button class="big alt" id="mNew">Chơi lại từ đầu</button>':'<button class="big grn" id="mPlay">Bắt đầu chơi!</button>')+'<button class="big alt" id="mAch">Thành tích</button><button class="big alt" id="mBook">Sách quái vật</button>'+(isTouch&&canFs()&&!(document.fullscreenElement||document.webkitFullscreenElement)?'<button class="big alt" id="mFs">Toàn màn hình</button>':'');if($('mFs'))$('mFs').onclick=goFs;
+ $('mBtns').innerHTML=(has?'<button class="big grn" id="mPlay">Chơi tiếp màn '+S.level+'</button><button class="big alt" id="mNew">Chơi lại từ đầu</button>':'<button class="big grn" id="mPlay">Bắt đầu chơi!</button>')+'<button class="big alt" id="mAch">Thành tích</button><button class="big alt" id="mBook">Sách quái vật</button>'+(isTouch&&canFs()&&!(document.fullscreenElement||document.webkitFullscreenElement)?'<button class="big alt" id="mFs">Toàn màn hình</button>':'')+(isPort?'<button class="big alt" id="mRot">'+rotLabel()+'</button>':'');if($('mFs'))$('mFs').onclick=goFs;if($('mRot'))$('mRot').onclick=()=>setRotPref(!rotOn);
  const p=curP();$('mWho').innerHTML='<span class="av" style="background:'+p.c+'">'+esc(p.name[0]||'?')+'</span><span>Người chơi: <b>'+esc(p.name)+'</b></span><button class="big alt sm" id="mWhoB">Đổi người chơi</button>';
  $('mWhoB').onclick=openProf;
  $('mDiff').innerHTML='<span>Độ khó:</span><button class="big sm '+(HARD()?'alt':'grn')+'" id="mDe">Dễ</button><button class="big sm '+(HARD()?'red':'alt')+'" id="mKho">Khó</button><span class="muted">'+(HARD()?'Gấp đôi quái và máu quái, người hỗ trợ giá gấp đôi nhưng mạnh gấp đôi.':'Mức thường. Chọn Khó khi con đã chơi tốt.')+'</span>';
@@ -1638,7 +1639,7 @@ $('pGo').onclick=resume;$('pSave').onclick=saveGame;$('pQuit').onclick=()=>{save
 $('bMute').onclick=()=>{initAudio();setMute(!S.muted)};
 
 /* ---------- điều khiển ---------- */
-function toWorld(ev){const r=cv.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
+function toWorld(ev){const r=cv.getBoundingClientRect();if(rotOn)return {x:(ev.clientY-r.top)/r.height*W,y:(1-(ev.clientX-r.left)/r.width)*H};return {x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 let aimId=null;
 cv.addEventListener('pointerdown',ev=>{initAudio();if(ev.pointerType!=='mouse')setTouch(true);ev.preventDefault();const p=toWorld(ev);mx=p.x;my=p.y;if(S.mode!=='play'||!L)return;
  const tr=ev.pointerType==='mouse'?0:22;
@@ -1656,11 +1657,17 @@ function renderMenuIfOpen(){if(S.mode==='menu'&&!$('menu').classList.contains('h
 function canFs(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)}
 function goFs(){const el=document.documentElement;const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(!rq){toast('Máy này chưa cho toàn màn hình, con xoay ngang là được',false);return}
  try{const r=rq.call(el);const lk=()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};if(r&&r.then)r.then(lk).catch(()=>toast('Máy này chưa cho toàn màn hình, con xoay ngang là được',false));else lk()}catch(e){}}
+const ROTK='thuthanh-cuuchuong-xoay';let rotOn=false,isPort=false;
+function rotPref(){try{return localStorage.getItem(ROTK)!=='0'}catch(e){return true}}
+function setRotPref(v){try{localStorage.setItem(ROTK,v?'1':'0')}catch(e){}fitScreen();renderMenuIfOpen()}
+function rotLabel(){return rotOn?'Để game đứng dọc':'Xoay game nằm ngang'}
 function fitScreen(){
- const g=$('game').getBoundingClientRect();document.body.classList.toggle('small',isTouch&&g.height<620||g.height<430);
- const port=isTouch&&window.innerHeight>window.innerWidth;$('rot').classList.toggle('on',port);$('rotFs').classList.toggle('hide',!canFs());
- if(port&&S.mode==='play')pause();
+ isPort=isTouch&&window.innerHeight>window.innerWidth;rotOn=isPort&&rotPref();
+ document.body.classList.toggle('rot',rotOn);$('rot').classList.remove('on');
+ const gh=$('game').offsetHeight||0;document.body.classList.toggle('small',isTouch&&gh<620||gh>0&&gh<430);
+ const pr=$('pRot');if(pr){pr.classList.toggle('hide',!isPort);pr.textContent=rotLabel()}
 }
+$('pRot').onclick=()=>setRotPref(!rotOn);
 $('rotFs').onclick=goFs;
 window.addEventListener('resize',fitScreen);window.addEventListener('orientationchange',()=>setTimeout(fitScreen,200));
 try{if(matchMedia('(pointer:coarse)').matches)setTouch(true)}catch(e){}
